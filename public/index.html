@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mini Blog</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        input, textarea { display: block; width: 100%; margin: 10px 0; padding: 10px; }
+        button { padding: 10px 20px; cursor: pointer; background: #333; color: white; border: none; }
+        .post { border: 1px solid #ccc; padding: 10px; margin-top: 10px; }
+        .btn-group button { margin-right: 5px; font-size: 12px; }
+        .edit { background: orange; }
+        .del { background: red; }
+    </style>
+</head>
+<body>
+    <h1>Mini Blog App</h1>
+    
+    <!-- Form -->
+    <input type="hidden" id="editId">
+    <input type="text" id="title" placeholder="Title">
+    <textarea id="content" placeholder="Content"></textarea>
+    <button onclick="savePost()" id="btnText">Add Post</button>
+
+    <!-- List -->
+    <div id="posts"></div>
+
+    <script>
+        const API = '/api/posts';
+
+        async function loadPosts() {
+            const res = await fetch(API);
+            const data = await res.json();
+            document.getElementById('posts').innerHTML = data.map(p => `
+                <div class="post">
+                    <h3>${p.title}</h3>
+                    <p>${p.content}</p>
+                    <div class="btn-group">
+                        <button class="edit" onclick="editMode('${p._id}', '${p.title}', '${p.content}')">Edit</button>
+                        <button class="del" onclick="deletePost('${p._id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function savePost() {
+            const id = document.getElementById('editId').value;
+            const title = document.getElementById('title').value;
+            const content = document.getElementById('content').value;
+            
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API}/${id}` : API;
+
+            await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, content })
+            });
+
+            // Reset Form
+            document.getElementById('editId').value = '';
+            document.getElementById('title').value = '';
+            document.getElementById('content').value = '';
+            document.getElementById('btnText').innerText = 'Add Post';
+            loadPosts();
+        }
+
+        async function deletePost(id) {
+            if(confirm('Delete this?')) {
+                await fetch(`${API}/${id}`, { method: 'DELETE' });
+                loadPosts();
+            }
+        }
+
+        function editMode(id, title, content) {
+            document.getElementById('editId').value = id;
+            document.getElementById('title').value = title;
+            document.getElementById('content').value = content;
+            document.getElementById('btnText').innerText = 'Update Post';
+        }
+
+        loadPosts();
+    </script>
+</body>
+</html>
